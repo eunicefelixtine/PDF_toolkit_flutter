@@ -7,6 +7,11 @@ import '../screens/to_image_screen.dart';
 import '../screens/to_pdf_screen.dart';
 import '../screens/compress_screen.dart';
 import '../screens/text_extract_screen.dart';
+import '../screens/extract_images_screen.dart';
+import '../screens/add_page_numbers_screen.dart';
+import '../screens/convert_to_office_screen.dart';
+import '../screens/reorder_pages_screen.dart';
+import '../screens/received_pdfs_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -27,6 +32,11 @@ class _HomeScreenState extends State<HomeScreen> {
     ToPdfScreen(),
     CompressScreen(),
     TextExtractScreen(),
+    ExtractImagesScreen(),
+    AddPageNumbersScreen(),
+    ConvertToOfficeScreen(),
+    ReorderPagesScreen(),
+    ReceivedPdfsScreen(),
   ];
 
   final List<_MenuItem> _menuItems = const [
@@ -77,6 +87,36 @@ class _HomeScreenState extends State<HomeScreen> {
       title: 'Extraire texte',
       subtitle: 'Récupérer le texte brut d\'un document',
       color: Colors.brown,
+    ),
+    _MenuItem(
+      icon: Icons.image_outlined,
+      title: 'Extraire images',
+      subtitle: 'Récupérer les images d\'un PDF',
+      color: Colors.cyan,
+    ),
+    _MenuItem(
+      icon: Icons.format_list_numbered,
+      title: 'Numéroter les pages',
+      subtitle: 'Ajouter des numéros de page',
+      color: Colors.amber,
+    ),
+    _MenuItem(
+      icon: Icons.convert_to_office,
+      title: 'PDF → Word/Excel',
+      subtitle: 'Convertir un PDF en DOCX ou XLSX',
+      color: Colors.blueGrey,
+    ),
+    _MenuItem(
+      icon: Icons.reorder,
+      title: 'Réorganiser',
+      subtitle: 'Glisser-déposer pour réordonner les pages',
+      color: Colors.pink,
+    ),
+    _MenuItem(
+      icon: Icons.download_done,
+      title: 'PDFs reçus',
+      subtitle: 'Voir les PDF partagés depuis d\'autres apps',
+      color: Colors.teal,
     ),
   ];
 
@@ -323,7 +363,12 @@ class _HomeScreenState extends State<HomeScreen> {
           '• Conversion en images\n'
           '• Conversion de fichiers en PDF\n'
           '• Compression\n'
-          '• Extraction de texte',
+          '• Extraction de texte\n'
+          '• Extraction d\'images\n'
+          '• Numérotation des pages\n'
+          '• Conversion PDF → Word/Excel\n'
+          '• Réorganisation des pages\n'
+          '• Réception de PDFs depuis d\'autres apps',
           style: TextStyle(
             fontSize: 13,
             color: Colors.grey.shade600,

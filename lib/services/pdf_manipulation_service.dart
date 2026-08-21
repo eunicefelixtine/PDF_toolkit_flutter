@@ -87,6 +87,58 @@ class PdfManipulationService {
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
+  static Future<int> getPageCount({required String filePath}) async {
+    final pdf = Pdf();
+    final source = FileSource(File(filePath));
+    final doc = await pdf.open(source);
+    final count = doc.pageCount;
+    await doc.dispose();
+    await pdf.dispose();
+    return count;
+  }
+
+  static Future<List<Uint8List>> renderPages({
+    required String filePath,
+    required List<int> pages,
+    double dpi = 72,
+  }) async {
+    final pdf = Pdf();
+    final source = FileSource(File(filePath));
+    final doc = await pdf.open(source);
+
+    final pageImages = <Uint8List>[];
+    await for (final page in doc.render(
+      pages: PdfPages.fromList(pages),
+      size: PdfRenderSize.dpi(dpi),
+    )) {
+      pageImages.add(page.data);
+    }
+
+    await doc.dispose();
+    await pdf.dispose();
+
+    return pageImages;
+  }
+
+  static Future<File> reorderPages({
+    required String filePath,
+    required List<int> newOrder,
+  }) async {
+    final pdf = Pdf();
+    final source = FileSource(File(filePath));
+    final output = MemorySink();
+
+    await pdf.reorderPages(source, output, order: newOrder);
+    final bytes = output.takeBytes();
+    await pdf.dispose();
+
+    final outputName = FileService.generateOutputName(
+      File(filePath).uri.pathSegments.last,
+      'reordered',
+    );
+    return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
+  }
+
   static Future<File> compressPdf({
     required String filePath,
     int imageQuality = 75,
@@ -305,6 +357,128 @@ class PdfManipulationService {
       'to_pdf',
     );
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
+  }
+
+  static Future<List<Uint8List>> extractImages({
+    required String filePath,
+  }) async {
+    final pdf = Pdf();
+    final source = FileSource(File(filePath));
+    final doc = await pdf.open(source);
+
+    final images = <Uint8List>[];
+    await for (final img in doc.extractImages()) {
+      images.add(img.bytes);
+    }
+
+    await doc.dispose();
+    await pdf.dispose();
+
+    return images;
+  }
+
+  static Future<File> addPageNumbers({
+    required String filePath,
+    String position = 'bottom-center',
+    String prefix = '',
+    String suffix = '',
+    int startNumber = 1,
+  }) async {
+    final pdf = Pdf();
+    final source = FileSource(File(filePath));
+    final doc = await pdf.open(source);
+    final pageCount = doc.pageCount;
+    await doc.dispose();
+    await pdf.dispose();
+
+    final overlay = pw.Document();
+
+    for (var i = 0; i < pageCount; i++) {
+      final pageNum = startNumber + i;
+      final label = '$prefix$pageNum$suffix';
+
+      overlay.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          build: (context) => pw.Column(
+            mainAxisAlignment: position == 'top-center'
+                ? pw.MainAxisAlignment.start
+                : pw.MainAxisAlignment.end,
+            children: [
+              if (position == 'top-center')
+                pw.Padding(
+                  padding: const pw.EdgeInsets.only(top: 20),
+                  child: pw.Text(label, style: const pw.TextStyle(fontSize: 10)),
+                )
+              else
+                pw.Padding(
+                  padding: const pw.EdgeInsets.only(bottom: 20),
+                  child: pw.Text(label, style: const pw.TextStyle(fontSize: 10)),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final overlayBytes = await overlay.save();
+    final output = MemorySink();
+
+    final pdf2 = Pdf();
+    final originalSource = FileSource(File(filePath));
+    final overlaySource = MemorySource(overlayBytes);
+
+    await pdf2.merge([originalSource, overlaySource], output);
+    await pdf2.dispose();
+
+    final bytes = output.takeBytes();
+    final outputName = FileService.generateOutputName(
+      File(filePath).uri.pathSegments.last,
+      'numbered',
+    );
+    return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
+  }
+
+  static Future<File> pdfToWord({
+    required String filePath,
+  }) async {
+    final pdf = Pdf();
+    final source = FileSource(File(filePath));
+    final output = MemorySink();
+
+    await pdf.convertTo(source, output, format: PdfConvertFormat.docx);
+    final bytes = output.takeBytes();
+    await pdf.dispose();
+
+    final outputName = FileService.generateOutputName(
+      File(filePath).uri.pathSegments.last.replaceAll('.pdf', ''),
+      'word',
+    );
+
+    final outputDir = await FileService.getOutputDirectory();
+    final file = File('$outputDir/$outputName.docx');
+    return await file.writeAsBytes(bytes);
+  }
+
+  static Future<File> pdfToExcel({
+    required String filePath,
+  }) async {
+    final pdf = Pdf();
+    final source = FileSource(File(filePath));
+    final output = MemorySink();
+
+    await pdf.convertTo(source, output, format: PdfConvertFormat.xlsx);
+    final bytes = output.takeBytes();
+    await pdf.dispose();
+
+    final outputName = FileService.generateOutputName(
+      File(filePath).uri.pathSegments.last.replaceAll('.pdf', ''),
+      'excel',
+    );
+
+    final outputDir = await FileService.getOutputDirectory();
+    final file = File('$outputDir/$outputName.xlsx');
+    return await file.writeAsBytes(bytes);
   }
 
   static Future<File> saveImagesAsFiles(List<Uint8List> images, String baseName) async {

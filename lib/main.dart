@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
+import 'services/shared_pdf_service.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SharedPdfService().init();
   runApp(const PdfToolkitApp());
 }
 

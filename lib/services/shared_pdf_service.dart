@@ -9,6 +9,7 @@ class SharedPdfService {
   factory SharedPdfService() => _instance;
   SharedPdfService._internal();
 
+  final ReceiveSharingIntent _intent = ReceiveSharingIntent.instance;
   final StreamController<List<SharedPdfFile>> _filesController =
       StreamController<List<SharedPdfFile>>.broadcast();
 
@@ -17,13 +18,12 @@ class SharedPdfService {
   List<SharedPdfFile> _pendingFiles = [];
 
   Future<void> init() async {
-    ReceiveSharingIntent.getInitialMedia().then((List<SharedMediaFile> files) {
-      if (files.isNotEmpty) {
-        _processFiles(files);
-      }
-    });
+    final initialFiles = await _intent.getInitialMedia();
+    if (initialFiles.isNotEmpty) {
+      _processFiles(initialFiles);
+    }
 
-    ReceiveSharingIntent.getMediaStream().listen((List<SharedMediaFile> files) {
+    _intent.getMediaStream().listen((List<SharedMediaFile> files) {
       if (files.isNotEmpty) {
         _processFiles(files);
       }

@@ -12,14 +12,17 @@ class ReceivedPdfsScreen extends StatefulWidget {
 
 class _ReceivedPdfsScreenState extends State<ReceivedPdfsScreen> {
   final SharedPdfService _service = SharedPdfService();
-  List<SharedPdfFile> _files = [];
+  final List<SharedPdfFile> _files = [];
 
   @override
   void initState() {
     super.initState();
-    _files = _service.getPendingFiles();
+    _files.addAll(_service.getPendingFiles());
     _service.receivedFiles.listen((files) {
-      if (mounted) setState(() => _files = files);
+      if (mounted) setState(() {
+        _files.clear();
+        _files.addAll(files);
+      });
     });
   }
 

@@ -1,24 +1,40 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart' as pw;
+import 'package:pdf/widgets.dart' as widgets;
 import 'package:pdf_manipulator/pdf_manipulator.dart';
 import 'package:pdf_manipulator/io.dart';
 import 'file_service.dart';
 
 class PdfManipulationService {
+  static List<int> _parsePageRange(String pages) {
+    final result = <int>[];
+    final parts = pages.split(',');
+    for (final part in parts) {
+      final trimmed = part.trim();
+      if (trimmed.contains('-')) {
+        final range = trimmed.split('-');
+        final start = int.parse(range[0].trim());
+        final end = int.parse(range[1].trim());
+        for (var i = start; i <= end; i++) {
+          result.add(i);
+        }
+      } else {
+        result.add(int.parse(trimmed));
+      }
+    }
+    return result;
+  }
+
   static Future<File> mergePdfs(List<String> filePaths) async {
     final pdf = Pdf();
     final sources = filePaths.map((p) => FileSource(File(p))).toList();
     final output = MemorySink();
-
     await pdf.merge(sources, output);
     final bytes = output.takeBytes();
     await pdf.dispose();
-
     final outputName = FileService.generateOutputName(
-      'merged',
-      DateTime.now().millisecondsSinceEpoch.toString(),
-    );
+      'merged', DateTime.now().millisecondsSinceEpoch.toString());
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
@@ -29,15 +45,12 @@ class PdfManipulationService {
     final pdf = Pdf();
     final source = FileSource(File(filePath));
     final output = MemorySink();
-
-    await pdf.extractPages(source, output, pages: pages);
+    final pageNums = _parsePageRange(pages);
+    await pdf.extractPages(source, output, pages: pageNums);
     final bytes = output.takeBytes();
     await pdf.dispose();
-
     final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last,
-      'split',
-    );
+      File(filePath).uri.pathSegments.last, 'split');
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
@@ -48,15 +61,12 @@ class PdfManipulationService {
     final pdf = Pdf();
     final source = FileSource(File(filePath));
     final output = MemorySink();
-
-    await pdf.deletePages(source, output, pages: pages);
+    final pageNums = _parsePageRange(pages);
+    await pdf.deletePages(source, output, pages: pageNums);
     final bytes = output.takeBytes();
     await pdf.dispose();
-
     final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last,
-      'deleted',
-    );
+      File(filePath).uri.pathSegments.last, 'deleted');
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
@@ -68,22 +78,17 @@ class PdfManipulationService {
     final pdf = Pdf();
     final source = FileSource(File(filePath));
     final output = MemorySink();
-
-    final rotationAngle = angle == 90
-        ? PdfRotationAngle.deg90
-        : angle == 180
-            ? PdfRotationAngle.deg180
-            : PdfRotationAngle.deg270;
-
-    await pdf.rotatePages(source, output,
-        angle: rotationAngle, pages: pages ?? 'all');
+    if (pages == null || pages == 'all') {
+      await pdf.rotateAllPages(source, output, degrees: angle);
+    } else {
+      final pageNums = _parsePageRange(pages);
+      final pageMap = {for (final p in pageNums) p: angle};
+      await pdf.rotatePages(source, output, pages: pageMap);
+    }
     final bytes = output.takeBytes();
     await pdf.dispose();
-
     final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last,
-      'rotated_$angle',
-    );
+      File(filePath).uri.pathSegments.last, 'rotated_$angle');
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
@@ -105,18 +110,14 @@ class PdfManipulationService {
     final pdf = Pdf();
     final source = FileSource(File(filePath));
     final doc = await pdf.open(source);
-
+    final pdfPages = PdfPages.list(pages);
+    final size = PdfRenderSize.thumbnail((dpi * 8.5).toInt());
     final pageImages = <Uint8List>[];
-    await for (final page in doc.render(
-      pages: PdfPages.fromList(pages),
-      size: PdfRenderSize.dpi(dpi),
-    )) {
+    await for (final page in doc.render(pages: pdfPages, size: size)) {
       pageImages.add(page.data);
     }
-
     await doc.dispose();
     await pdf.dispose();
-
     return pageImages;
   }
 
@@ -127,15 +128,11 @@ class PdfManipulationService {
     final pdf = Pdf();
     final source = FileSource(File(filePath));
     final output = MemorySink();
-
     await pdf.reorderPages(source, output, order: newOrder);
     final bytes = output.takeBytes();
     await pdf.dispose();
-
     final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last,
-      'reordered',
-    );
+      File(filePath).uri.pathSegments.last, 'reordered');
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
@@ -146,15 +143,11 @@ class PdfManipulationService {
     final pdf = Pdf();
     final source = FileSource(File(filePath));
     final output = MemorySink();
-
     await pdf.compress(source, output, imageQuality: imageQuality);
     final bytes = output.takeBytes();
     await pdf.dispose();
-
     final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last,
-      'compressed',
-    );
+      File(filePath).uri.pathSegments.last, 'compressed');
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
@@ -165,14 +158,12 @@ class PdfManipulationService {
     final pdf = Pdf();
     final source = FileSource(File(filePath));
     final doc = await pdf.open(source);
-
-    final text = await doc.extract(
-      pages: pages != null ? PdfPages specification(pages) : PdfPages.all(),
-    );
-
+    final pdfPages = pages != null
+        ? PdfPages.list(_parsePageRange(pages))
+        : const PdfPages.all();
+    final text = await doc.extract(pages: pdfPages);
     await doc.dispose();
     await pdf.dispose();
-
     return text;
   }
 
@@ -184,18 +175,16 @@ class PdfManipulationService {
     final pdf = Pdf();
     final source = FileSource(File(filePath));
     final doc = await pdf.open(source);
-
+    final pdfPages = pages != null
+        ? PdfPages.list(_parsePageRange(pages))
+        : const PdfPages.all();
+    final size = PdfRenderSize.thumbnail((dpi * 8.5).toInt());
     final images = <Uint8List>[];
-    await for (final page in doc.render(
-      pages: pages != null ? PdfPages specification(pages) : PdfPages.all(),
-      size: PdfRenderSize.dpi(dpi),
-    )) {
+    await for (final page in doc.render(pages: pdfPages, size: size)) {
       images.add(page.data);
     }
-
     await doc.dispose();
     await pdf.dispose();
-
     return images;
   }
 
@@ -204,15 +193,12 @@ class PdfManipulationService {
   }) async {
     final pdf = Pdf();
     final output = MemorySink();
-
     final imageSources = imagePaths
-        .map((p) => PdfImageSource.file(File(p)))
+        .map((p) => FileSource(File(p)))
         .toList();
-
     await pdf.imagesToPdf(imageSources, output);
     final bytes = output.takeBytes();
     await pdf.dispose();
-
     final outputName = 'images_${DateTime.now().millisecondsSinceEpoch}.pdf';
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
@@ -221,26 +207,20 @@ class PdfManipulationService {
     final pdf = Pdf();
     final source = FileSource(File(filePath));
     final output = MemorySink();
-
-    await pdf.convertToPdf(source, output);
+    await pdf.convertToPdf(source, output, format: PdfDocumentFormat.docx);
     final bytes = output.takeBytes();
     await pdf.dispose();
-
     final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last.replaceAll('.docx', ''),
-      'converted',
-    );
+      File(filePath).uri.pathSegments.last, 'converted');
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
   static Future<File> textToPdf({required String filePath}) async {
     final content = await File(filePath).readAsString();
-    final doc = pw.Document();
-
+    final doc = widgets.Document();
     final lines = content.split('\n');
     final chunks = <String>[];
     var current = '';
-
     for (final line in lines) {
       if (current.length + line.length > 3000) {
         chunks.add(current);
@@ -250,112 +230,98 @@ class PdfManipulationService {
       }
     }
     if (current.isNotEmpty) chunks.add(current);
-
     for (final chunk in chunks) {
       doc.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a4,
-          build: (context) => pw.Paragraph(
+        widgets.Page(
+          pageFormat: pw.PdfPageFormat.a4,
+          build: (context) => widgets.Paragraph(
             text: chunk,
-            style: const pw.TextStyle(fontSize: 12),
+            style: const widgets.TextStyle(fontSize: 12),
           ),
         ),
       );
     }
-
     final bytes = await doc.save();
     final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last,
-      'to_pdf',
-    );
+      File(filePath).uri.pathSegments.last, 'to_pdf');
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
   static Future<File> csvToPdf({required String filePath}) async {
     final content = await File(filePath).readAsString();
-    final doc = pw.Document();
-
+    final doc = widgets.Document();
     final rows = content
         .split('\n')
         .where((l) => l.trim().isNotEmpty)
         .map((l) => l.split(',').map((c) => c.trim()).toList())
         .toList();
-
     if (rows.isEmpty) {
-      doc.addPage(pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        build: (context) => pw.Paragraph(text: 'Fichier CSV vide'),
+      doc.addPage(widgets.Page(
+        pageFormat: pw.PdfPageFormat.a4,
+        build: (context) => widgets.Paragraph(text: 'Fichier CSV vide'),
       ));
     } else {
-      doc.addPage(pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        build: (context) => pw.TableHelper.fromTextArray(
-          headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+      doc.addPage(widgets.Page(
+        pageFormat: pw.PdfPageFormat.a4,
+        build: (context) => widgets.TableHelper.fromTextArray(
+          headerStyle: widgets.TextStyle(fontWeight: widgets.FontWeight.bold),
           headers: rows.first,
           data: rows.length > 1 ? rows.sublist(1) : [],
         ),
       ));
     }
-
     final bytes = await doc.save();
     final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last,
-      'to_pdf',
-    );
+      File(filePath).uri.pathSegments.last, 'to_pdf');
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
   static Future<File> markdownToPdf({required String filePath}) async {
     final content = await File(filePath).readAsString();
-    final doc = pw.Document();
+    final doc = widgets.Document();
     final lines = content.split('\n');
-
-    final List<pw.Widget> widgets = [];
+    final List<widgets.Widget> contentWidgets = [];
     for (final line in lines) {
       if (line.startsWith('### ')) {
-        widgets.add(pw.Padding(
-          padding: const pw.EdgeInsets.only(top: 12),
-          child: pw.Text(line.substring(4),
-              style: pw.TextStyle(
-                  fontSize: 14, fontWeight: pw.FontWeight.bold)),
+        contentWidgets.add(widgets.Padding(
+          padding: widgets.EdgeInsets.only(top: 12),
+          child: widgets.Text(line.substring(4),
+              style: widgets.TextStyle(
+                  fontSize: 14, fontWeight: widgets.FontWeight.bold)),
         ));
       } else if (line.startsWith('## ')) {
-        widgets.add(pw.Padding(
-          padding: const pw.EdgeInsets.only(top: 16),
-          child: pw.Text(line.substring(3),
-              style: pw.TextStyle(
-                  fontSize: 18, fontWeight: pw.FontWeight.bold)),
+        contentWidgets.add(widgets.Padding(
+          padding: widgets.EdgeInsets.only(top: 16),
+          child: widgets.Text(line.substring(3),
+              style: widgets.TextStyle(
+                  fontSize: 18, fontWeight: widgets.FontWeight.bold)),
         ));
       } else if (line.startsWith('# ')) {
-        widgets.add(pw.Padding(
-          padding: const pw.EdgeInsets.only(top: 20),
-          child: pw.Text(line.substring(2),
-              style: pw.TextStyle(
-                  fontSize: 24, fontWeight: pw.FontWeight.bold)),
+        contentWidgets.add(widgets.Padding(
+          padding: widgets.EdgeInsets.only(top: 20),
+          child: widgets.Text(line.substring(2),
+              style: widgets.TextStyle(
+                  fontSize: 24, fontWeight: widgets.FontWeight.bold)),
         ));
       } else if (line.startsWith('- ')) {
-        widgets.add(pw.Bullet(text: line.substring(2),
-            style: const pw.TextStyle(fontSize: 12)));
+        contentWidgets.add(widgets.Bullet(text: line.substring(2),
+            style: widgets.TextStyle(fontSize: 12)));
       } else if (line.trim().isEmpty) {
-        widgets.add(pw.SizedBox(height: 8));
+        contentWidgets.add(widgets.SizedBox(height: 8));
       } else {
-        widgets.add(pw.Paragraph(
+        contentWidgets.add(widgets.Paragraph(
           text: line,
-          style: const pw.TextStyle(fontSize: 12),
+          style: widgets.TextStyle(fontSize: 12),
         ));
       }
     }
-
-    doc.addPage(pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
-      build: (context) => widgets,
+    doc.addPage(widgets.MultiPage(
+      pageFormat: pw.PdfPageFormat.a4,
+      build: (context) => contentWidgets,
     ));
-
     final bytes = await doc.save();
     final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last,
-      'to_pdf',
-    );
+      File(filePath).uri.pathSegments.last, 'to_pdf');
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
@@ -365,15 +331,12 @@ class PdfManipulationService {
     final pdf = Pdf();
     final source = FileSource(File(filePath));
     final doc = await pdf.open(source);
-
     final images = <Uint8List>[];
-    await for (final img in doc.extractImages()) {
-      images.add(img.bytes);
+    await for (final img in doc.extractImages(pages: const PdfPages.all())) {
+      images.add(img.data);
     }
-
     await doc.dispose();
     await pdf.dispose();
-
     return images;
   }
 
@@ -391,30 +354,23 @@ class PdfManipulationService {
     await doc.dispose();
     await pdf.dispose();
 
-    final overlay = pw.Document();
-
+    final overlay = widgets.Document();
     for (var i = 0; i < pageCount; i++) {
       final pageNum = startNumber + i;
       final label = '$prefix$pageNum$suffix';
-
+      final isTop = position == 'top-center';
       overlay.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a4,
-          build: (context) => pw.Column(
-            mainAxisAlignment: position == 'top-center'
-                ? pw.MainAxisAlignment.start
-                : pw.MainAxisAlignment.end,
+        widgets.Page(
+          pageFormat: pw.PdfPageFormat.a4,
+          build: (context) => widgets.Column(
+            mainAxisAlignment: isTop
+                ? widgets.MainAxisAlignment.start
+                : widgets.MainAxisAlignment.end,
             children: [
-              if (position == 'top-center')
-                pw.Padding(
-                  padding: const pw.EdgeInsets.only(top: 20),
-                  child: pw.Text(label, style: const pw.TextStyle(fontSize: 10)),
-                )
-              else
-                pw.Padding(
-                  padding: const pw.EdgeInsets.only(bottom: 20),
-                  child: pw.Text(label, style: const pw.TextStyle(fontSize: 10)),
-                ),
+              widgets.Padding(
+                padding: widgets.EdgeInsets.only(top: isTop ? 20 : 0, bottom: isTop ? 0 : 20),
+                child: widgets.Text(label, style: widgets.TextStyle(fontSize: 10)),
+              ),
             ],
           ),
         ),
@@ -423,70 +379,50 @@ class PdfManipulationService {
 
     final overlayBytes = await overlay.save();
     final output = MemorySink();
-
     final pdf2 = Pdf();
     final originalSource = FileSource(File(filePath));
     final overlaySource = MemorySource(overlayBytes);
-
     await pdf2.merge([originalSource, overlaySource], output);
     await pdf2.dispose();
-
     final bytes = output.takeBytes();
     final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last,
-      'numbered',
-    );
+      File(filePath).uri.pathSegments.last, 'numbered');
     return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
-  static Future<File> pdfToWord({
-    required String filePath,
-  }) async {
+  static Future<File> pdfToWord({required String filePath}) async {
     final pdf = Pdf();
     final source = FileSource(File(filePath));
     final output = MemorySink();
-
-    await pdf.convertTo(source, output, format: PdfConvertFormat.docx);
+    await pdf.convertTo(source, output, format: PdfDocumentFormat.docx);
     final bytes = output.takeBytes();
     await pdf.dispose();
-
     final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last.replaceAll('.pdf', ''),
-      'word',
-    );
-
+      File(filePath).uri.pathSegments.last, 'word');
     final outputDir = await FileService.getOutputDirectory();
     final file = File('$outputDir/$outputName.docx');
     return await file.writeAsBytes(bytes);
   }
 
-  static Future<File> pdfToExcel({
-    required String filePath,
-  }) async {
+  static Future<File> pdfToExcel({required String filePath}) async {
     final pdf = Pdf();
     final source = FileSource(File(filePath));
     final output = MemorySink();
-
-    await pdf.convertTo(source, output, format: PdfConvertFormat.xlsx);
+    await pdf.convertTo(source, output, format: PdfDocumentFormat.xlsx);
     final bytes = output.takeBytes();
     await pdf.dispose();
-
     final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last.replaceAll('.pdf', ''),
-      'excel',
-    );
-
+      File(filePath).uri.pathSegments.last, 'excel');
     final outputDir = await FileService.getOutputDirectory();
     final file = File('$outputDir/$outputName.xlsx');
     return await file.writeAsBytes(bytes);
   }
 
-  static Future<File> saveImagesAsFiles(List<Uint8List> images, String baseName) async {
+  static Future<Directory> saveImagesAsFiles(List<Uint8List> images, String baseName) async {
     final outputDir = await FileService.getOutputDirectory();
     final dirPath = '$outputDir/$baseName';
     final dir = Directory(dirPath);
     if (!await dir.exists()) await dir.create(recursive: true);
-
     for (var i = 0; i < images.length; i++) {
       final file = File('$dirPath/page_${i + 1}.png');
       await file.writeAsBytes(images[i]);

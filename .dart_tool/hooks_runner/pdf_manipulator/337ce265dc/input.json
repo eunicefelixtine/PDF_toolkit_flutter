@@ -1,0 +1,12 @@
+{
+  "assets": {},
+  "config": {
+    "build_asset_types": [],
+    "linking_enabled": false
+  },
+  "out_dir_shared": "/home/eunice/Documents/formation_devops/PDF_tookit_mobil/.dart_tool/hooks_runner/shared/pdf_manipulator/build/",
+  "out_file": "/home/eunice/Documents/formation_devops/PDF_tookit_mobil/.dart_tool/hooks_runner/pdf_manipulator/337ce265dc/output.json",
+  "package_name": "pdf_manipulator",
+  "package_root": "/home/eunice/.pub-cache/hosted/pub.dev/pdf_manipulator-4.1.0/",
+  "user_defines": {}
+}

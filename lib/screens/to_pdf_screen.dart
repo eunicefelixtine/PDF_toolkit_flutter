@@ -82,6 +82,12 @@ class _ToPdfScreenState extends State<ToPdfScreen> {
         } else if (_fileType == 'md') {
           result = await PdfManipulationService.markdownToPdf(
               filePath: _selectedFile!.path!);
+        } else {
+          if (mounted) {
+            AppSnackBar.error(context,
+                'Format $_fileType non supporté pour la conversion en PDF');
+          }
+          return;
         }
       }
       if (mounted && result != null) {

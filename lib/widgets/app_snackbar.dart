@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 enum SnackBarType { success, error, info }
 
@@ -40,9 +41,8 @@ class AppSnackBar {
           : null,
     );
 
-    ScaffoldMessenger.of(context)
-      .hideCurrentSnackBar()
-      .showSnackBar(snackBar);
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(snackBar);
   }
 
   static void success(BuildContext context, String message,

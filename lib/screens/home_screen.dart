@@ -101,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
       color: Colors.amber,
     ),
     _MenuItem(
-      icon: Icons.convert_to_office,
+      icon: Icons.description,
       title: 'PDF → Word/Excel',
       subtitle: 'Convertir un PDF en DOCX ou XLSX',
       color: Colors.blueGrey,
@@ -122,8 +122,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final currentColor = _menuItems[_currentIndex].color;
-
     return Scaffold(
       appBar: AppBar(
         title: Text(_menuItems[_currentIndex].title),

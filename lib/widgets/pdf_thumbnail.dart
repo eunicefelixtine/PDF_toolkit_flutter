@@ -41,13 +41,13 @@ class _PdfThumbnailState extends State<PdfThumbnail> {
         _controller = PdfController(
           document: PdfDocument.openFile(widget.file.path!),
         );
-        if (mounted) setState(() => _isLoading = false);
       }
     } catch (e) {
       if (mounted) setState(() {
-        _isLoading = false;
         _hasError = true;
       });
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

@@ -6,6 +6,7 @@ Application Flutter mobile et desktop de manipulation de fichiers PDF.
 
 | Outil | Description |
 |-------|-------------|
+| Scanner | Scanner des documents avec la camera ou la galerie |
 | Fusionner | Combiner plusieurs PDF en un seul |
 | Decouper | Extraire des pages d'un PDF |
 | Supprimer | Retirer des pages d'un PDF |
@@ -20,21 +21,42 @@ Application Flutter mobile et desktop de manipulation de fichiers PDF.
 | Reorganiser | Glisser-deposer pour changer l'ordre des pages |
 | PDFs recus | Recevoir des PDF partages depuis d'autres applications |
 
-## Installation
+## Depuis GitHub
 
 ```bash
+# Cloner le depot
+git clone https://github.com/eunicefelixtine/PDF_toolkit_flutter.git
+
+# Entrer dans le dossier
+cd PDF_toolkit_flutter
+
+# Installer Flutter (si pas encore installe)
+# https://docs.flutter.dev/get-started/install
+
 # Installer les dependances
 flutter pub get
 
-# Lancer sur Linux
-flutter run -d linux
-
-# Lancer dans le navigateur
-flutter run -d chrome
-
-# Lancer sur un appareil connecte en USB
+# Lancer l'application
 flutter run
 ```
+
+## Build
+
+```bash
+# Build APK release (Android)
+flutter build apk --release
+
+# Build APK debug (Android, plus leger)
+flutter build apk --debug
+
+# Build pour Linux
+flutter build linux
+
+# Build pour le web
+flutter build web
+```
+
+L'APK sera genere dans `build/app/outputs/flutter-apk/app-release.apk`.
 
 ## Structure du projet
 
@@ -42,7 +64,8 @@ flutter run
 lib/
   main.dart                          # Point d'entree + theme Material 3
   screens/
-    home_screen.dart                 # Navigation drawer + 13 ecrans
+    home_screen.dart                 # Page d'accueil grille + drawer
+    scan_document_screen.dart        # Scanner avec camera/galerie
     merge_screen.dart                # Fusionner des PDFs
     split_screen.dart                # Decouper un PDF
     delete_screen.dart               # Supprimer des pages
@@ -72,6 +95,9 @@ lib/
 
 - **Flutter** 3.47.1 (stable)
 - **Dart** 3.13.1
-- **Material Design 3** avec theme light et dark
+- **Material Design 3** avec theme clair
 - **pdf_manipulator** pour la manipulation native
 - **pdf** (dart) pour la generation de documents
+- **camera** pour le scan de documents
+- **image_picker** pour l'import depuis la galerie
+

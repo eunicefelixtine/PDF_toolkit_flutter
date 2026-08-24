@@ -136,17 +136,17 @@ class _ToPdfScreenState extends State<ToPdfScreen> {
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: _pickImages,
-              icon: const Icon(Icons.photo_library, color: Colors.deepPurple),
+              icon: const Icon(Icons.photo_library, color: Color(0xFF1565C0)),
               label: const Text('Sélectionner plusieurs images'),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(50),
-                side: const BorderSide(color: Colors.deepPurple),
+                side: const BorderSide(color: Color(0xFF1565C0)),
               ),
             ),
           ] else ...[
             Row(
               children: [
-                Icon(Icons.photo_library, color: Colors.purple.shade600),
+                Icon(Icons.photo_library, color: Color(0xFF1565C0)),
                 const SizedBox(width: 8),
                 Text(
                   '${_selectedImages.length} image(s) sélectionnée(s)',
@@ -276,11 +276,11 @@ class _ToPdfScreenState extends State<ToPdfScreen> {
             OutlinedButton.icon(
               onPressed: _pickImages,
               icon: const Icon(Icons.add_photo_alternate,
-                  color: Colors.deepPurple),
+                  color: Color(0xFF1565C0)),
               label: const Text('Ajouter des images'),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(44),
-                side: const BorderSide(color: Colors.deepPurple),
+                side: const BorderSide(color: Color(0xFF1565C0)),
               ),
             ),
           ],
@@ -374,7 +374,7 @@ class _ToPdfScreenState extends State<ToPdfScreen> {
       case 'jpg':
       case 'jpeg':
       case 'png':
-        return Colors.purple;
+        return Color(0xFF1565C0);
       default:
         return Colors.grey;
     }

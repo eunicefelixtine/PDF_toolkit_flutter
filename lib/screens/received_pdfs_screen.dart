@@ -84,13 +84,13 @@ class _ReceivedPdfsScreenState extends State<ReceivedPdfsScreen> {
                         Container(
                           padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
-                            color: Colors.deepPurple.withOpacity(0.08),
+                            color: Color(0xFF1565C0).withOpacity(0.08),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             Icons.file_download_outlined,
                             size: 64,
-                            color: Colors.deepPurple.shade200,
+                            color: Color(0xFF90CAF9),
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -142,7 +142,7 @@ class _ReceivedPdfsScreenState extends State<ReceivedPdfsScreen> {
                               Text(
                                 '1. Ouvrez un PDF dans une autre app\n'
                                 '2. Appuyez sur « Partager »\n'
-                                '3. Sélectionnez « PDF Toolkit »',
+                                '3. Sélectionnez « FelixPDFtoolkit »',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 13,

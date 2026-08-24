@@ -93,7 +93,7 @@ class _CompressScreenState extends State<CompressScreen> {
                           'Taille : ${_formatSize(_selectedFile!.size)}',
                           style: TextStyle(
                               fontSize: 14,
-                              color: Colors.deepPurple.shade700,
+                              color: Color(0xFF1565C0),
                               fontWeight: FontWeight.w600),
                         ),
                       ],
@@ -124,14 +124,14 @@ class _CompressScreenState extends State<CompressScreen> {
                 width: 52,
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.deepPurple.shade50,
+                  color: Color(0xFFE3F2FD),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text('$_quality%',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: Colors.deepPurple)),
+                        color: Color(0xFF1565C0))),
               ),
             ],
           ),

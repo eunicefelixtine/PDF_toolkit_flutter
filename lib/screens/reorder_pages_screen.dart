@@ -129,7 +129,7 @@ class _ReorderPagesScreenState extends State<ReorderPagesScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(Icons.drag_indicator, color: Colors.deepPurple.shade300),
+                Icon(Icons.drag_indicator, color: Color(0xFF64B5F6)),
                 const SizedBox(width: 8),
                 Text(
                   '$_pageCount pages — glissez pour réorganiser',
@@ -235,14 +235,14 @@ class _ReorderPagesScreenState extends State<ReorderPagesScreen> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 8, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: Colors.deepPurple.shade50,
+                                      color: Color(0xFFE3F2FD),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
                                       '#${index + 1}',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
-                                        color: Colors.deepPurple,
+                                        color: Color(0xFF1565C0),
                                         fontSize: 12,
                                       ),
                                     ),

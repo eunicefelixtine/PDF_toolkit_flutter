@@ -12,6 +12,7 @@ import '../screens/add_page_numbers_screen.dart';
 import '../screens/convert_to_office_screen.dart';
 import '../screens/reorder_pages_screen.dart';
 import '../screens/received_pdfs_screen.dart';
+import '../screens/scan_document_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -21,9 +22,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
+  int? _currentIndex;
+
+  static const Color _navColor = Color(0xFF37474F);
+  static const Color _blue = Color(0xFF1565C0);
+  static const Color _blueLight = Color(0xFFE3F2FD);
 
   final List<Widget> _screens = const [
+    ScanDocumentScreen(),
     MergeScreen(),
     SplitScreen(),
     DeleteScreen(),
@@ -40,92 +46,36 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   final List<_MenuItem> _menuItems = const [
-    _MenuItem(
-      icon: Icons.merge_type,
-      title: 'Fusionner',
-      subtitle: 'Combiner plusieurs PDFs en un seul',
-      color: Colors.blue,
-    ),
-    _MenuItem(
-      icon: Icons.content_cut,
-      title: 'Découper',
-      subtitle: 'Extraire des pages spécifiques',
-      color: Colors.orange,
-    ),
-    _MenuItem(
-      icon: Icons.delete_sweep,
-      title: 'Supprimer',
-      subtitle: 'Supprimer des pages par plages',
-      color: Colors.red,
-    ),
-    _MenuItem(
-      icon: Icons.rotate_right,
-      title: 'Pivoter',
-      subtitle: 'Rotation de 90°, 180° ou 270°',
-      color: Colors.teal,
-    ),
-    _MenuItem(
-      icon: Icons.image,
-      title: 'Convertir en image',
-      subtitle: 'Exporter en JPEG ou PNG (72/150/300 DPI)',
-      color: Colors.purple,
-    ),
-    _MenuItem(
-      icon: Icons.picture_as_pdf,
-      title: 'Convertir en PDF',
-      subtitle: 'Images, TXT, Markdown, CSV, DOCX → PDF',
-      color: Colors.indigo,
-    ),
-    _MenuItem(
-      icon: Icons.compress,
-      title: 'Compresser',
-      subtitle: 'Réduire la taille d\'un PDF',
-      color: Colors.green,
-    ),
-    _MenuItem(
-      icon: Icons.text_snippet,
-      title: 'Extraire texte',
-      subtitle: 'Récupérer le texte brut d\'un document',
-      color: Colors.brown,
-    ),
-    _MenuItem(
-      icon: Icons.image_outlined,
-      title: 'Extraire images',
-      subtitle: 'Récupérer les images d\'un PDF',
-      color: Colors.cyan,
-    ),
-    _MenuItem(
-      icon: Icons.format_list_numbered,
-      title: 'Numéroter les pages',
-      subtitle: 'Ajouter des numéros de page',
-      color: Colors.amber,
-    ),
-    _MenuItem(
-      icon: Icons.description,
-      title: 'PDF → Word/Excel',
-      subtitle: 'Convertir un PDF en DOCX ou XLSX',
-      color: Colors.blueGrey,
-    ),
-    _MenuItem(
-      icon: Icons.reorder,
-      title: 'Réorganiser',
-      subtitle: 'Glisser-déposer pour réordonner les pages',
-      color: Colors.pink,
-    ),
-    _MenuItem(
-      icon: Icons.download_done,
-      title: 'PDFs reçus',
-      subtitle: 'Voir les PDF partagés depuis d\'autres apps',
-      color: Colors.teal,
-    ),
+    _MenuItem(icon: Icons.document_scanner, title: 'Scanner'),
+    _MenuItem(icon: Icons.merge_type, title: 'Fusionner'),
+    _MenuItem(icon: Icons.content_cut, title: 'Découper'),
+    _MenuItem(icon: Icons.delete_sweep, title: 'Supprimer'),
+    _MenuItem(icon: Icons.rotate_right, title: 'Pivoter'),
+    _MenuItem(icon: Icons.image, title: 'PDF → Images'),
+    _MenuItem(icon: Icons.picture_as_pdf, title: 'Fichier → PDF'),
+    _MenuItem(icon: Icons.compress, title: 'Compresser'),
+    _MenuItem(icon: Icons.text_snippet, title: 'Extraire texte'),
+    _MenuItem(icon: Icons.image_outlined, title: 'Extraire images'),
+    _MenuItem(icon: Icons.format_list_numbered, title: 'Numéroter'),
+    _MenuItem(icon: Icons.description, title: 'PDF → Office'),
+    _MenuItem(icon: Icons.reorder, title: 'Réorganiser'),
+    _MenuItem(icon: Icons.download_done, title: 'PDFs reçus'),
   ];
 
   @override
   Widget build(BuildContext context) {
+    if (_currentIndex != null) return _buildOperationView();
+    return _buildHomeGrid();
+  }
+
+  Widget _buildHomeGrid() {
     return Scaffold(
+      backgroundColor: const Color(0xFFE0E0E0),
       appBar: AppBar(
-        title: Text(_menuItems[_currentIndex].title),
+        title: const Text('FelixPDFtoolkit'),
         centerTitle: true,
+        backgroundColor: _navColor,
+        foregroundColor: Colors.white,
         elevation: 0,
         actions: [
           IconButton(
@@ -134,245 +84,186 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      drawer: _buildDrawer(context),
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
-        transitionBuilder: (child, animation) {
-          return FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.05, 0),
-                end: Offset.zero,
-              ).animate(CurvedAnimation(
-                parent: animation,
-                curve: Curves.easeOutCubic,
-              )),
-              child: child,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          const int totalItems = 14;
+          const int spacing = 10;
+          const int padding = 8;
+          final double availW = constraints.maxWidth - padding * 2;
+          final double availH = constraints.maxHeight - padding * 2;
+
+          int cols = 4;
+          int rows = (totalItems / cols).ceil();
+          double cardW = (availW - (cols - 1) * spacing) / cols;
+          double cardH = (availH - (rows - 1) * spacing) / rows;
+          double aspect = cardW / cardH;
+
+          if (aspect < 0.3) aspect = 0.3;
+
+          return Padding(
+            padding: EdgeInsets.all(padding.toDouble()),
+            child: GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: cols,
+                crossAxisSpacing: spacing.toDouble(),
+                mainAxisSpacing: spacing.toDouble(),
+                childAspectRatio: aspect,
+              ),
+              itemCount: totalItems,
+              itemBuilder: (context, index) => _buildGridCard(_menuItems[index]),
             ),
           );
         },
-        child: _screens[_currentIndex],
       ),
     );
   }
 
-  Widget _buildDrawer(BuildContext context) {
+  Widget _buildGridCard(_MenuItem item) {
+    return Material(
+      color: Colors.white,
+      elevation: 1,
+      child: InkWell(
+        onTap: () => setState(() => _currentIndex = _menuItems.indexOf(item)),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(item.icon, size: 24, color: _navColor),
+              const SizedBox(height: 6),
+              Text(
+                item.title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 10,
+                  color: _navColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOperationView() {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_menuItems[_currentIndex!].title),
+        centerTitle: true,
+        backgroundColor: _navColor,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => setState(() => _currentIndex = null),
+        ),
+      ),
+      drawer: _buildDrawer(),
+      body: _screens[_currentIndex!],
+    );
+  }
+
+  Widget _buildDrawer() {
     return Drawer(
+      backgroundColor: Colors.white,
       child: SafeArea(
         child: Column(
           children: [
-            _buildDrawerHeader(context),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              color: _navColor,
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.picture_as_pdf, size: 36, color: Colors.white),
+                  SizedBox(height: 12),
+                  Text(
+                    'FelixPDFtoolkit',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'Choisir une opération',
+                    style: TextStyle(fontSize: 13, color: Colors.white70),
+                  ),
+                ],
+              ),
+            ),
             Expanded(
               child: ListView.builder(
                 itemCount: _menuItems.length,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 itemBuilder: (context, index) {
                   final item = _menuItems[index];
                   final isSelected = _currentIndex == index;
 
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.symmetric(vertical: 2),
-                    child: Material(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () {
-                          setState(() => _currentIndex = index);
-                          Navigator.pop(context);
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 12),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            color: isSelected
-                                ? item.color.withOpacity(0.15)
-                                : Colors.transparent,
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? item.color.withOpacity(0.2)
-                                      : item.color.withOpacity(0.08),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Icon(
-                                  item.icon,
-                                  color: isSelected
-                                      ? item.color
-                                      : item.color.withOpacity(0.6),
-                                  size: 22,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.title,
-                                      style: TextStyle(
-                                        fontWeight: isSelected
-                                            ? FontWeight.bold
-                                            : FontWeight.w500,
-                                        fontSize: 15,
-                                        color: isSelected
-                                            ? item.color
-                                            : null,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      item.subtitle,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey.shade500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (isSelected)
-                                Icon(
-                                  Icons.arrow_forward_ios,
-                                  size: 14,
-                                  color: item.color,
-                                ),
-                            ],
-                          ),
+                  return Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                    color: isSelected ? _blueLight : Colors.transparent,
+                    child: ListTile(
+                      leading: Icon(
+                        item.icon,
+                        color: isSelected ? _blue : Colors.grey.shade600,
+                        size: 22,
+                      ),
+                      title: Text(
+                        item.title,
+                        style: TextStyle(
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                          fontSize: 14,
+                          color: isSelected ? _blue : Colors.grey.shade800,
                         ),
                       ),
+                      dense: true,
+                      onTap: () {
+                        setState(() => _currentIndex = index);
+                        Navigator.pop(context);
+                      },
                     ),
                   );
                 },
               ),
             ),
-            const Divider(indent: 16, endIndent: 16),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade200,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(Icons.info_outline, color: Colors.grey.shade600),
-                ),
-                title: const Text('À propos'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _showAboutDialog(context);
-                },
-              ),
-            ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildDrawerHeader(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Colors.deepPurple,
-            Colors.deepPurple.shade700,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.picture_as_pdf,
-              size: 40,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'PDF Toolkit',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Manipulez vos fichiers PDF',
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.white.withOpacity(0.8),
-            ),
-          ),
-        ],
       ),
     );
   }
 
   void _showAboutDialog(BuildContext context) {
-    showAboutDialog(
+    showDialog(
       context: context,
-      applicationName: 'PDF Toolkit',
-      applicationVersion: '1.0.0+1',
-      applicationIcon: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: Colors.deepPurple.shade50,
-          borderRadius: BorderRadius.circular(12),
+      builder: (context) => AlertDialog(
+        shape: const RoundedRectangleBorder(),
+        backgroundColor: Colors.white,
+        title: const Text('FelixPDFtoolkit'),
+        content: const Text(
+          'Application de manipulation de fichiers PDF.\n\n'
+          '• Scanner des documents\n'
+          '• Fusionner / Découper / Supprimer\n'
+          '• Pivoter / Réorganiser\n'
+          '• Convertir en images, Word, Excel\n'
+          '• Compresser / Extraire texte et images\n'
+          '• Numéroter les pages\n'
+          '• Recevoir des PDFs depuis d\'autres apps',
         ),
-        child: const Icon(
-          Icons.picture_as_pdf,
-          size: 36,
-          color: Colors.deepPurple,
-        ),
-      ),
-      children: [
-        const Text(
-          'Application de manipulation de fichiers PDF.',
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'Fonctionnalités :\n'
-          '• Fusion de PDFs\n'
-          '• Découpage de pages\n'
-          '• Suppression de pages\n'
-          '• Rotation\n'
-          '• Conversion en images\n'
-          '• Conversion de fichiers en PDF\n'
-          '• Compression\n'
-          '• Extraction de texte\n'
-          '• Extraction d\'images\n'
-          '• Numérotation des pages\n'
-          '• Conversion PDF → Word/Excel\n'
-          '• Réorganisation des pages\n'
-          '• Réception de PDFs depuis d\'autres apps',
-          style: TextStyle(
-            fontSize: 13,
-            color: Colors.grey.shade600,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Fermer', style: TextStyle(color: _navColor)),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -380,13 +271,6 @@ class _HomeScreenState extends State<HomeScreen> {
 class _MenuItem {
   final IconData icon;
   final String title;
-  final String subtitle;
-  final Color color;
 
-  const _MenuItem({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-  });
+  const _MenuItem({required this.icon, required this.title});
 }

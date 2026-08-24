@@ -186,7 +186,7 @@ class _TextExtractScreenState extends State<TextExtractScreen> {
       message: tooltip,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.deepPurple,
+          color: Color(0xFF1565C0),
           shape: BoxShape.circle,
         ),
         child: IconButton(

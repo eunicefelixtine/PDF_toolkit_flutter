@@ -1,4 +1,4 @@
-# PDF Toolkit
+# FelixPDFtoolkit
 
 Application Flutter mobile et desktop de manipulation de fichiers PDF.
 
@@ -35,20 +35,6 @@ flutter run -d chrome
 # Lancer sur un appareil connecte en USB
 flutter run
 ```
-
-## Dependances
-
-| Package | Version | Role |
-|---------|---------|------|
-| pdf_manipulator | ^4.1.0 | Manipulation PDF (fusion, decoupe, rotation, etc.) |
-| pdf | ^3.13.0 | Generation de PDF (texte, CSV, Markdown) |
-| pdfx | ^2.6.0 | Affichage des thumbnails PDF |
-| printing | ^5.15.0 | Impression et apercu PDF |
-| file_picker | ^8.0.0 | Selection de fichiers |
-| share_plus | ^10.0.0 | Partage de fichiers |
-| path_provider | ^2.1.2 | Acces aux repertoires |
-| path | ^1.9.0 | Manipulation de chemins |
-| receive_sharing_intent | ^1.8.0 | Reception de PDFs depuis d'autres apps |
 
 ## Structure du projet
 

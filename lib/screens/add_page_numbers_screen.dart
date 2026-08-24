@@ -160,12 +160,12 @@ class _AddPageNumbersScreenState extends State<AddPageNumbersScreen> {
             ),
             const SizedBox(height: 20),
             Card(
-              color: Colors.deepPurple.shade50,
+              color: Color(0xFFE3F2FD),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    const Icon(Icons.preview, color: Colors.deepPurple),
+                    const Icon(Icons.preview, color: Color(0xFF1565C0)),
                     const SizedBox(width: 12),
                     Text(
                       'Aperçu : ${_prefix}1${_suffix}',

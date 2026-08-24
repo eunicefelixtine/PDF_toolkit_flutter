@@ -30,10 +30,10 @@ class ActionButtonWidget extends StatelessWidget {
           : Icon(icon),
       label: Text(isLoading ? 'Traitement en cours...' : label),
       style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.deepPurple,
+        backgroundColor: Color(0xFF1565C0),
         foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(50),
-        disabledBackgroundColor: Colors.deepPurple.shade200,
+        disabledBackgroundColor: Color(0xFF90CAF9),
       ),
     );
   }

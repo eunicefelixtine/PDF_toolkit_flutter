@@ -92,7 +92,7 @@ class AppSnackBar {
         );
       case SnackBarType.info:
         return _SnackBarConfig(
-          color: Colors.deepPurple.shade700,
+          color: Color(0xFF37474F),
           icon: Icons.info_outline,
         );
     }

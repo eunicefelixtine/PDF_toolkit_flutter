@@ -1,4 +1,4 @@
-name: pdf_toolkit_flutter
+name: felix_pdf_toolkit
 description: "Application mobile et desktop de manipulation de fichiers PDF."
 publish_to: 'none'
 version: 1.0.0+1
@@ -18,6 +18,8 @@ dependencies:
   share_plus: ^10.0.0
   path: ^1.9.0
   receive_sharing_intent: ^1.8.0
+  camera: ^0.11.0+2
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:

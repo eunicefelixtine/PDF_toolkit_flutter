@@ -30,12 +30,12 @@ class FilePickerWidget extends StatelessWidget {
       },
       icon: Icon(
         isForImages ? Icons.image : Icons.picture_as_pdf,
-        color: Colors.deepPurple,
+        color: Color(0xFF1565C0),
       ),
       label: Text(label),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(50),
-        side: const BorderSide(color: Colors.deepPurple),
+        side: const BorderSide(color: Color(0xFF1565C0)),
       ),
     );
   }

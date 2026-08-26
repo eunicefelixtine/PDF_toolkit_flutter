@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import '../services/pdf_manipulation_service.dart';
+import '../services/file_service.dart';
 import '../widgets/file_picker_widget.dart';
 import '../widgets/action_button_widget.dart';
 import '../widgets/pdf_thumbnail.dart';
@@ -26,18 +28,29 @@ class _CompressScreenState extends State<CompressScreen> {
   }
 
   Future<void> _compressPdf() async {
-    if (_selectedFile?.path == null) return;
+    final selectedFile = _selectedFile;
+    if (selectedFile == null) return;
+    
+    if (kIsWeb) {
+      AppSnackBar.info(context, 'La compression PDF n\'est pas disponible sur le web pour le moment');
+      return;
+    }
+    
     setState(() {
       _isLoading = true;
       _compressionResult = null;
     });
     try {
+      final filePath = await FileService.ensureFilePath(selectedFile);
+      if (filePath == null) {
+        throw Exception('Impossible d\'accéder au fichier');
+      }
       final result = await PdfManipulationService.compressPdf(
-        filePath: _selectedFile!.path!,
+        filePath: filePath,
         imageQuality: _quality,
       );
       final info = PdfManipulationService.calculateCompressionInfo(
-        originalSize: _selectedFile!.size,
+        originalSize: selectedFile.size,
         compressedSize: result.lengthSync(),
       );
       if (mounted) {

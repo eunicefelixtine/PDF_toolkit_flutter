@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import '../services/pdf_manipulation_service.dart';
 import '../services/file_service.dart';
@@ -56,6 +57,10 @@ class _ToPdfScreenState extends State<ToPdfScreen> {
   }
 
   Future<void> _convertToPdf() async {
+    if (kIsWeb) {
+      AppSnackBar.info(context, 'La conversion en PDF n\'est pas disponible sur le web pour le moment');
+      return;
+    }
     if (!_hasContent) return;
     setState(() => _isLoading = true);
     try {

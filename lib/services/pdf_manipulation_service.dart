@@ -1,9 +1,11 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart' as pw;
 import 'package:pdf/widgets.dart' as widgets;
 import 'package:pdf_manipulator/pdf_manipulator.dart';
 import 'package:pdf_manipulator/io.dart';
+import 'package:path/path.dart' as path;
 import 'file_service.dart';
 
 class PdfManipulationService {
@@ -12,16 +14,30 @@ class PdfManipulationService {
     final parts = pages.split(',');
     for (final part in parts) {
       final trimmed = part.trim();
+      if (trimmed.isEmpty) continue;
       if (trimmed.contains('-')) {
         final range = trimmed.split('-');
+        if (range.length != 2) {
+          throw const FormatException('Plage de pages invalide');
+        }
         final start = int.parse(range[0].trim());
         final end = int.parse(range[1].trim());
+        if (start < 1 || end < start) {
+          throw const FormatException('Plage de pages invalide');
+        }
         for (var i = start; i <= end; i++) {
-          result.add(i);
+          result.add(i - 1);
         }
       } else {
-        result.add(int.parse(trimmed));
+        final page = int.parse(trimmed);
+        if (page < 1) {
+          throw const FormatException('Le numéro de page doit être positif');
+        }
+        result.add(page - 1);
       }
+    }
+    if (result.isEmpty) {
+      throw const FormatException('Aucune page sélectionnée');
     }
     return result;
   }
@@ -354,35 +370,29 @@ class PdfManipulationService {
     await doc.dispose();
     await pdf.dispose();
 
-    final overlay = widgets.Document();
-    for (var i = 0; i < pageCount; i++) {
-      final pageNum = startNumber + i;
-      final label = '$prefix$pageNum$suffix';
-      final isTop = position == 'top-center';
-      overlay.addPage(
-        widgets.Page(
-          pageFormat: pw.PdfPageFormat.a4,
-          build: (context) => widgets.Column(
-            mainAxisAlignment: isTop
-                ? widgets.MainAxisAlignment.start
-                : widgets.MainAxisAlignment.end,
-            children: [
-              widgets.Padding(
-                padding: widgets.EdgeInsets.only(top: isTop ? 20 : 0, bottom: isTop ? 0 : 20),
-                child: widgets.Text(label, style: widgets.TextStyle(fontSize: 10)),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final overlayBytes = await overlay.save();
     final output = MemorySink();
     final pdf2 = Pdf();
     final originalSource = FileSource(File(filePath));
-    final overlaySource = MemorySource(overlayBytes);
-    await pdf2.merge([originalSource, overlaySource], output);
+    final editor = await pdf2.edit(originalSource);
+    final corner = position == 'top-center'
+        ? PdfCorner.topRight
+        : PdfCorner.bottomRight;
+    for (var i = 0; i < pageCount; i++) {
+      final label = '$prefix${startNumber + i}$suffix';
+      await editor.addWatermark(
+        i,
+        label,
+        style: const PdfWatermarkStyle(
+          fontSize: 10,
+          opacity: 1,
+          rotation: 0,
+          color: PdfColor.black,
+        ),
+        position: PdfWatermarkPosition.corner(corner),
+      );
+    }
+    await editor.save(output);
+    await editor.dispose();
     await pdf2.dispose();
     final bytes = output.takeBytes();
     final outputName = FileService.generateOutputName(
@@ -397,11 +407,8 @@ class PdfManipulationService {
     await pdf.convertTo(source, output, format: PdfDocumentFormat.docx);
     final bytes = output.takeBytes();
     await pdf.dispose();
-    final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last, 'word');
-    final outputDir = await FileService.getOutputDirectory();
-    final file = File('$outputDir/$outputName.docx');
-    return await file.writeAsBytes(bytes);
+    final outputName = '${path.basenameWithoutExtension(filePath)}_word.docx';
+    return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
   static Future<File> pdfToExcel({required String filePath}) async {
@@ -411,15 +418,17 @@ class PdfManipulationService {
     await pdf.convertTo(source, output, format: PdfDocumentFormat.xlsx);
     final bytes = output.takeBytes();
     await pdf.dispose();
-    final outputName = FileService.generateOutputName(
-      File(filePath).uri.pathSegments.last, 'excel');
-    final outputDir = await FileService.getOutputDirectory();
-    final file = File('$outputDir/$outputName.xlsx');
-    return await file.writeAsBytes(bytes);
+    final outputName = '${path.basenameWithoutExtension(filePath)}_excel.xlsx';
+    return await FileService.saveOutputFile(fileName: outputName, bytes: bytes);
   }
 
   static Future<Directory> saveImagesAsFiles(List<Uint8List> images, String baseName) async {
+    if (kIsWeb) {
+      // Sur le web, créer un Directory fictif
+      return Directory('/web-cache/$baseName');
+    }
     final outputDir = await FileService.getOutputDirectory();
+    if (outputDir == null) throw Exception('Impossible d\'accéder au répertoire de sortie');
     final dirPath = '$outputDir/$baseName';
     final dir = Directory(dirPath);
     if (!await dir.exists()) await dir.create(recursive: true);
@@ -435,7 +444,7 @@ class PdfManipulationService {
     required int compressedSize,
   }) {
     final reduction = originalSize - compressedSize;
-    final percentage = (reduction / originalSize * 100);
+    final percentage = originalSize == 0 ? 0 : (reduction / originalSize * 100);
     return {
       'originalSize': originalSize,
       'compressedSize': compressedSize,

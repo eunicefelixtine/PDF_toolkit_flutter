@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/pdf_manipulation_service.dart';
@@ -24,6 +25,10 @@ class _MergeScreenState extends State<MergeScreen> {
   }
 
   Future<void> _mergePdfs() async {
+    if (kIsWeb) {
+      AppSnackBar.info(context, 'La fusion de PDF n\'est pas disponible sur le web pour le moment');
+      return;
+    }
     setState(() => _isLoading = true);
     try {
       final filePaths = _selectedFiles

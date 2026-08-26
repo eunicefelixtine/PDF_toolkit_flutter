@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import '../services/pdf_manipulation_service.dart';
 import '../widgets/file_picker_widget.dart';
@@ -30,7 +31,7 @@ class _ReorderPagesScreenState extends State<ReorderPagesScreen> {
         filePath: _selectedFile!.path!,
       );
 
-      final pages = List.generate(count, (i) => i + 1);
+      final pages = List.generate(count, (i) => i);
       final thumbnails = await PdfManipulationService.renderPages(
         filePath: _selectedFile!.path!,
         pages: pages,
@@ -40,7 +41,7 @@ class _ReorderPagesScreenState extends State<ReorderPagesScreen> {
       if (mounted) {
         setState(() {
           _pageCount = count;
-          _pageOrder = List.generate(count, (i) => i + 1);
+          _pageOrder = List.generate(count, (i) => i);
           _pageThumbnails = thumbnails;
         });
       }
@@ -64,7 +65,7 @@ class _ReorderPagesScreenState extends State<ReorderPagesScreen> {
 
   void _resetOrder() {
     setState(() {
-      _pageOrder = List.generate(_pageCount, (i) => i + 1);
+      _pageOrder = List.generate(_pageCount, (i) => i);
       _loadPages();
     });
   }
@@ -77,6 +78,10 @@ class _ReorderPagesScreenState extends State<ReorderPagesScreen> {
   }
 
   Future<void> _saveReordered() async {
+    if (kIsWeb) {
+      AppSnackBar.info(context, 'La réorganisation n\'est pas disponible sur le web pour le moment');
+      return;
+    }
     if (_selectedFile?.path == null) return;
     setState(() => _isLoading = true);
 
@@ -184,7 +189,7 @@ class _ReorderPagesScreenState extends State<ReorderPagesScreen> {
                           );
                         },
                         itemBuilder: (context, index) {
-                          final pageNum = _pageOrder[index];
+                          final pageNum = _pageOrder[index] + 1;
                           return Card(
                             key: ValueKey('page_$pageNum'),
                             margin: const EdgeInsets.symmetric(vertical: 3),

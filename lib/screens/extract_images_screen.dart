@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import '../services/pdf_manipulation_service.dart';
 import '../widgets/file_picker_widget.dart';
@@ -20,6 +21,10 @@ class _ExtractImagesScreenState extends State<ExtractImagesScreen> {
   List<_ImageInfo> _extractedImages = [];
 
   Future<void> _extractImages() async {
+    if (kIsWeb) {
+      AppSnackBar.info(context, 'L\'extraction d\'images n\'est pas disponible sur le web pour le moment');
+      return;
+    }
     if (_selectedFile?.path == null) return;
     setState(() => _isLoading = true);
 

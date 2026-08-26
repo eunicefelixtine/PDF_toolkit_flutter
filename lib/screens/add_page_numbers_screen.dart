@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import '../services/pdf_manipulation_service.dart';
 import '../widgets/file_picker_widget.dart';
@@ -23,6 +24,10 @@ class _AddPageNumbersScreenState extends State<AddPageNumbersScreen> {
   int _startNumber = 1;
 
   Future<void> _addPageNumbers() async {
+    if (kIsWeb) {
+      AppSnackBar.info(context, 'L\'ajout de numéros n\'est pas disponible sur le web pour le moment');
+      return;
+    }
     if (_selectedFile?.path == null) return;
     setState(() => _isLoading = true);
 

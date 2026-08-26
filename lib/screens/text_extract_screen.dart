@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import '../services/pdf_manipulation_service.dart';
@@ -22,11 +23,22 @@ class _TextExtractScreenState extends State<TextExtractScreen> {
   bool _isLoading = false;
 
   Future<void> _extractText() async {
-    if (_selectedFile?.path == null) return;
+    final selectedFile = _selectedFile;
+    if (selectedFile == null) return;
+    
+    if (kIsWeb) {
+      AppSnackBar.info(context, 'L\'extraction de texte n\'est pas disponible sur le web pour le moment');
+      return;
+    }
+    
     setState(() => _isLoading = true);
     try {
+      final filePath = await FileService.ensureFilePath(selectedFile);
+      if (filePath == null) {
+        throw Exception('Impossible d\'accéder au fichier');
+      }
       final text = await PdfManipulationService.extractText(
-        filePath: _selectedFile!.path!,
+        filePath: filePath,
       );
       if (mounted) {
         setState(() => _extractedText = text);
